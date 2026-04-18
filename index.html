@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Menasa Group Chat</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- التصميم العام (الوضع الداكن) --- */
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Tajawal', sans-serif; }
+        body { background-color: #0b141a; height: 100vh; color: #e9edef; display: flex; flex-direction: column; overflow: hidden; }
+
+        /* --- واجهة تسجيل الدخول --- */
+        #login-section {
+            position: fixed; inset: 0; background: #0b141a; z-index: 1000;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px;
+        }
+        .login-card { background: #202c33; padding: 30px; border-radius: 15px; width: 100%; max-width: 380px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .login-card h1 { color: #00a884; margin-bottom: 20px; }
+        .login-card input { width: 100%; padding: 12px; margin-bottom: 15px; background: #2a3942; border: none; border-radius: 8px; color: #fff; outline: none; }
+        .btn-log { width: 100%; padding: 12px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; margin-bottom: 10px; }
+        .btn-primary { background: #00a884; color: #fff; }
+        .btn-secondary { background: transparent; color: #00a884; border: 1px solid #00a884; }
+
+        /* --- منطقة المحادثة (تشبه الصورة تماماً) --- */
+        #chat-section { display: none; flex-direction: column; height: 100vh; width: 100%; position: relative; }
+        
+        /* رأس الصفحة */
+        .chat-header { background: #202c33; padding: 10px 15px; display: flex; align-items: center; gap: 15px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .back-icon { font-size: 20px; color: #aebac1; }
+        .group-img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
+        .group-info h3 { font-size: 16px; color: #e9edef; }
+        .group-info p { font-size: 12px; color: #8696a0; }
+
+        /* منطقة الرسائل بالخلفية المنقوشة */
+        .messages-area {
+            flex: 1; padding: 15px; overflow-y: auto;
+            background-image: url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png');
+            background-color: #0b141a; background-blend-mode: overlay; background-size: 400px;
+            display: flex; flex-direction: column; gap: 8px;
+        }
+
+        /* فقاعة الرسالة (مطابقة للصورة) */
+        .msg-bubble {
+            max-width: 85%; padding: 8px 12px; border-radius: 12px; position: relative;
+            background: #202c33; color: #e9edef; font-size: 15px; line-height: 1.4;
+            box-shadow: 0 1px 0.5px rgba(0,0,0,0.13);
+        }
+        .msg-bubble.mine { align-self: flex-start; background: #005c4b; border-top-right-radius: 2px; }
+        .msg-bubble.others { align-self: flex-end; background: #202c33; border-top-left-radius: 2px; }
+
+        /* اسم المرسل الملون (المطلوب) */
+        .sender-name {
+            display: block; font-size: 13px; font-weight: 700; margin-bottom: 4px;
+            /* اللون سيتم تحديده برمجياً لكل مستخدم */
+        }
+
+        .msg-time { font-size: 10px; color: #8696a0; float: left; margin-top: 5px; margin-right: 10px; }
+
+        /* شريط الإدخال السفلي */
+        .bottom-bar { background: #202c33; padding: 10px; display: flex; align-items: center; gap: 10px; }
+        .input-container { flex: 1; background: #2a3942; border-radius: 25px; display: flex; align-items: center; padding: 5px 15px; }
+        .input-container input { flex: 1; background: transparent; border: none; color: #fff; padding: 8px; outline: none; font-size: 16px; }
+        .icon-btn { color: #8696a0; font-size: 20px; cursor: pointer; }
+        .mic-btn { background: #00a884; color: #fff; width: 45px; height: 45px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: none; font-size: 20px; }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <div id="login-section">
+        <div class="login-card">
+            <h1>Connect</h1>
+            <input type="email" id="email" placeholder="البريد الإلكتروني">
+            <input type="password" id="password" placeholder="كلمة المرور">
+            <button class="btn-log btn-primary" id="loginBtn">دخول</button>
+            <button class="btn-log btn-secondary" id="signupBtn">إنشاء حساب</button>
+        </div>
+    </div>
+
+    <div id="chat-section">
+        <div class="chat-header">
+            <i class="fas fa-arrow-right back-icon"></i>
+            <img src="https://via.placeholder.com/150" class="group-img">
+            <div class="group-info">
+                <h3>our group</h3>
+                <p id="online-count">kshin</p>
+            </div>
+            <div style="margin-right: auto; display: flex; gap: 20px; color: #aebac1;">
+                <i class="fas fa-video"></i>
+                <i class="fas fa-phone"></i>
+                <i class="fas fa-ellipsis-v" id="logoutBtn"></i>
+            </div>
+        </div>
+
+        <div class="messages-area" id="messages-container">
+            </div>
+
+        <div class="bottom-bar">
+            <div class="input-container">
+                <i class="far fa-smile icon-btn"></i>
+                <input type="text" id="messageInput" placeholder="مراسلة">
+                <i class="fas fa-paperclip icon-btn" style="margin-left: 15px;"></i>
+                <i class="fas fa-camera icon-btn"></i>
+            </div>
+            <button class="mic-btn" id="sendBtn"><i class="fas fa-paper-plane"></i></button>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDCCogFrFC8p3G_lyl-7F0ofyaQ_W8I68A",
+            authDomain: "menasa-e15f3.firebaseapp.com",
+            projectId: "menasa-e15f3",
+            storageBucket: "menasa-e15f3.firebasestorage.app",
+            messagingSenderId: "270175609650",
+            appId: "1:270175609650:web:66086d9fc074cea80a2d2b"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let currentUser = null;
+
+        // قائمة ألوان عشوائية لأسماء المرسلين
+        const colors = ['#ff8c00', '#e542a3', '#00a884', '#34b7f1', '#a52a2a', '#9c27b0'];
+        const userColors = {};
+
+        function getUserColor(email) {
+            if (!userColors[email]) {
+                userColors[email] = colors[Math.floor(Math.random() * colors.length)];
+            }
+            return userColors[email];
+        }
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                currentUser = user;
+                document.getElementById('login-section').classList.add('hidden');
+                document.getElementById('chat-section').style.display = 'flex';
+                loadMessages();
+            } else {
+                document.getElementById('chat-section').style.display = 'none';
+                document.getElementById('login-section').classList.remove('hidden');
+            }
+        });
+
+        document.getElementById('loginBtn').onclick = () => {
+            signInWithEmailAndPassword(auth, email.value, password.value).catch(err => alert(err.message));
+        };
+
+        document.getElementById('signupBtn').onclick = () => {
+            createUserWithEmailAndPassword(auth, email.value, password.value).catch(err => alert(err.message));
+        };
+
+        document.getElementById('logoutBtn').onclick = () => signOut(auth);
+
+        async function send() {
+            const text = messageInput.value.trim();
+            if (text && currentUser) {
+                messageInput.value = "";
+                await addDoc(collection(db, "messages"), {
+                    text: text,
+                    sender: currentUser.email.split('@')[0],
+                    email: currentUser.email,
+                    uid: currentUser.uid,
+                    time: serverTimestamp()
+                });
+            }
+        }
+
+        document.getElementById('sendBtn').onclick = send;
+        messageInput.onkeypress = (e) => { if(e.key === 'Enter') send(); };
+
+        function loadMessages() {
+            const q = query(collection(db, "messages"), orderBy("time", "asc"));
+            onSnapshot(q, (snap) => {
+                const container = document.getElementById('messages-container');
+                container.innerHTML = "";
+                snap.forEach(doc => {
+                    const data = doc.data();
+                    const isMe = data.uid === currentUser.uid;
+                    const color = getUserColor(data.email);
+                    
+                    const div = document.createElement('div');
+                    div.className = `msg-bubble ${isMe ? 'mine' : 'others'}`;
+                    
+                    // تحويل الوقت لشكل مقروء
+                    const date = data.time ? new Date(data.time.seconds * 1000) : new Date();
+                    const timeStr = date.getHours() + ":" + date.getMinutes();
+
+                    div.innerHTML = `
+                        <span class="sender-name" style="color: ${color}">${isMe ? 'أنا' : data.sender}</span>
+                        <div class="msg-text">${data.text}</div>
+                        <span class="msg-time">${timeStr}</span>
+                    `;
+                    container.appendChild(div);
+                });
+                container.scrollTop = container.scrollHeight;
+            });
+        }
+    </script>
+</body>
+</html>
